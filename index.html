@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>noname087 — เครื่องมือสำหรับงานคลังสินค้าและงานออฟฟิศ</title>
+<meta name="description" content="รวมเว็บเครื่องมือที่ทำไว้ใช้งานจริง: คำนวณ CFT, บาร์โค้ด, ใบแจ้งหนี้, เรซูเม่, บันทึกรายจ่าย และบทเรียน Excel กับภาษาอังกฤษ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Bai+Jamjuree:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --floor: #E4E5E0;      /* concrete floor */
+    --label: #FFFFFF;      /* shelf label */
+    --ink: #1D2A3A;        /* text, navy-black */
+    --steel: #586878;      /* secondary text */
+    --line: #C9CBC4;       /* floor markings */
+    --safety: #F2C200;     /* safety yellow, used only on location tags and active zone */
+    --display: "Bai Jamjuree", "Anuphan", system-ui, sans-serif;
+    --body: "Anuphan", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--floor);
+    color: var(--ink);
+    font: 400 1rem/1.65 var(--body);
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+
+  /* header */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1.25rem 0;
+  }
+  .handle { font: 600 1.05rem/1 var(--display); text-decoration: none; }
+  .top-actions { display: flex; align-items: center; gap: .75rem; }
+  .lang {
+    display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden;
+  }
+  .lang button {
+    font: 600 .85rem/1 var(--display); padding: .45rem .8rem; border: 0;
+    background: transparent; color: var(--ink); cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--label); }
+  .gh { font-size: .9rem; color: var(--steel); }
+
+  /* intro */
+  .intro { padding: 2.5rem 0 2rem; max-width: 40rem; }
+  h1 {
+    font: 700 clamp(2rem, 5.5vw, 3.4rem)/1.15 var(--display);
+    margin: 0 0 1rem; letter-spacing: -0.01em;
+  }
+  .intro p { margin: 0; color: var(--steel); font-size: 1.08rem; }
+
+  /* floor plan: the zone filter */
+  .plan {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    border: 2px solid var(--ink); background: var(--label);
+  }
+  .zone {
+    position: relative; text-align: left; cursor: pointer;
+    background: transparent; color: var(--ink); border: 0;
+    border-right: 2px dashed var(--line);
+    padding: 1rem 1rem 1.1rem; min-height: 8.5rem;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-family: var(--body);
+  }
+  .zone:last-child { border-right: 0; }
+  .zone-letter { font: 700 2.6rem/1 var(--display); }
+  .zone-name { font: 600 1rem/1.3 var(--display); }
+  .zone-count { font-size: .85rem; color: var(--steel); }
+  .zone:hover { background: #F6F6F3; }
+  .zone[aria-pressed="true"] { background: var(--safety); }
+  .zone[aria-pressed="true"] .zone-count { color: var(--ink); }
+  .plan-foot {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+    margin: .9rem 0 0;
+  }
+  .search {
+    flex: 1 1 18rem; max-width: 26rem;
+    font: 400 1rem var(--body); color: var(--ink);
+    padding: .65rem .9rem; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--label);
+  }
+  .showall {
+    font: 600 .9rem var(--display); background: none; border: 0; padding: .4rem 0;
+    color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  .showall[hidden] { display: none; }
+
+  /* shelves */
+  .shelves { padding: 2.5rem 0 3rem; }
+  .shelf { margin: 0 0 2.75rem; }
+  .shelf[hidden] { display: none; }
+  .shelf h2 {
+    font: 700 1.35rem/1.2 var(--display); margin: 0 0 .9rem;
+    display: flex; align-items: baseline; gap: .6rem;
+  }
+  .shelf h2 .letter { font-size: 1.6rem; }
+  .shelf h2 .sub { font: 400 .95rem var(--body); color: var(--steel); }
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+
+  .tool {
+    display: grid; grid-template-columns: 4.5rem 1fr auto; align-items: center; gap: 1.1rem;
+    background: var(--label); border-bottom: 1px solid var(--line);
+    padding: .95rem 1.1rem .95rem 0;
+  }
+  .tool[hidden] { display: none; }
+  .loc {
+    align-self: stretch; display: flex; align-items: center; justify-content: center;
+    background: var(--safety); font: 700 1.05rem/1 var(--display);
+    margin: -.95rem 0; /* tag runs full height of the label */
+  }
+  .tool h3 { font: 600 1.1rem/1.3 var(--display); margin: 0 0 .15rem; }
+  .tool p { margin: 0; color: var(--steel); font-size: .95rem; max-width: 36rem; }
+  .tool .note { display: block; margin-top: .25rem; font-size: .85rem; color: var(--ink); }
+  .links { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+  .btn {
+    font: 600 .9rem/1 var(--display); text-decoration: none; white-space: nowrap;
+    padding: .6rem .9rem; border-radius: 6px; border: 1.5px solid var(--ink);
+  }
+  .btn.open { background: var(--ink); color: var(--label); }
+  .btn.open:hover { background: #2E3F54; }
+  .btn.code:hover { background: var(--floor); }
+
+  .empty { padding: 2rem 0; color: var(--steel); }
+  .empty[hidden] { display: none; }
+
+  footer { border-top: 2px solid var(--ink); padding: 1.25rem 0 2.5rem; color: var(--steel); font-size: .9rem; }
+
+  @media (max-width: 720px) {
+    .plan { grid-template-columns: repeat(2, 1fr); }
+    .zone { min-height: 6.5rem; border-bottom: 2px dashed var(--line); }
+    .zone:nth-child(2n) { border-right: 0; }
+    .zone:nth-child(n+3) { border-bottom: 0; }
+    .zone-letter { font-size: 2rem; }
+    .tool { grid-template-columns: 3.4rem 1fr; row-gap: .7rem; padding-right: .9rem; }
+    .loc { grid-row: span 2; margin-bottom: -.95rem; }
+    .links { justify-content: flex-start; }
+    .shelf h2 { flex-wrap: wrap; row-gap: .2rem; }
+    .shelf h2 .sub { flex-basis: 100%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .zone { transition: background-color .15s ease; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="handle" href="https://github.com/noname087">noname087</a>
+    <div class="top-actions">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="th" aria-pressed="true">ไทย</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="intro">
+    <h1 data-i18n="title"></h1>
+    <p data-i18n="lead"></p>
+  </section>
+
+  <nav aria-label="Zones">
+    <div class="plan" id="plan"></div>
+    <div class="plan-foot">
+      <input class="search" id="search" type="search" autocomplete="off">
+      <button class="showall" id="showall" type="button" hidden data-i18n="showAll"></button>
+    </div>
+  </nav>
+
+  <main class="shelves" id="shelves"></main>
+  <p class="empty" id="empty" hidden></p>
+
+  <footer>
+    <span data-i18n="footer"></span>
+    <a href="https://github.com/noname087">github.com/noname087</a>
+  </footer>
+</div>
+
+<script>
+const GH = "https://github.com/noname087/";
+const PAGES = "https://noname087.github.io/";
+
+const ZONES = [
+  { id: "A", th: "คลังสินค้าและขนส่ง", en: "Warehouse & shipping",
+    subTh: "คำนวณ ติดฉลาก และสอนซัพพลายเออร์", subEn: "Volume, labels and supplier training" },
+  { id: "B", th: "เอกสาร", en: "Documents",
+    subTh: "ใบแจ้งหนี้ เรซูเม่ และ PDF", subEn: "Invoices, resumes and PDFs" },
+  { id: "C", th: "การเงิน", en: "Money",
+    subTh: "รายรับ รายจ่าย และการลงทุน", subEn: "Income, spending and investing" },
+  { id: "D", th: "เรียนรู้", en: "Learning",
+    subTh: "Excel ภาษาอังกฤษ และเครื่องคิดเลข", subEn: "Excel, English and a calculator" },
+];
+
+const TOOLS = [
+  { zone: "A", repo: "cft-calculator", name: "CFT Calculator",
+    th: "คำนวณ CFT และ CBM จากขนาดกล่อง แล้ววางแผนว่าลงพาเลทได้กี่กล่องและต้องใช้ตู้คอนเทนเนอร์กี่ตู้",
+    en: "Work out CFT and CBM from box sizes, then plan boxes per pallet and how many containers you need." },
+  { zone: "A", repo: "1-2D-barcode-generator", name: "Modul Code Studio",
+    th: "สร้างบาร์โค้ด 1D และ 2D เช่น Code 128, Data Matrix และ QR ทำทีละหลายรายการแล้วพิมพ์เป็นแผ่นฉลาก A4",
+    en: "Make 1D and 2D barcodes such as Code 128, Data Matrix and QR in batches, and print them on A4 label sheets." },
+  { zone: "A", repo: "qr-label-maker", name: "QR Label Maker",
+    th: "ทำป้าย QR พร้อมกรอบ ข้อความ และโลโก้ วางรายการจาก Excel แล้วบันทึกทั้งหมดเป็น ZIP",
+    en: "Make QR labels with a frame, text and logo. Paste a list from Excel and save them all as a ZIP." },
+  { zone: "A", repo: "naps-supplier-guide", name: "NAPS Supplier Guide",
+    th: "วิดีโอสอนซัพพลายเออร์คีย์ Invoice และจองช่องลงสินค้า Fast Lane ในระบบ NAPS",
+    en: "Video lessons that show suppliers how to enter invoices and book Fast Lane unloading slots in NAPS." },
+
+  { zone: "B", repo: "Invoice-generator", name: "Invoice Generator A4",
+    th: "ออกใบแจ้งหนี้และใบกำกับภาษีภาษาไทยขนาด A4 จำลูกค้าและสินค้าไว้ใช้ซ้ำ และแปลงยอดเงินเป็นตัวอักษร",
+    en: "Create Thai invoices and tax invoices on A4. Saves customers and items, and writes the amount out in Thai words." },
+  { zone: "B", repo: "resume-desk", name: "Resume Desk",
+    th: "ทำเรซูเม่และจดหมายสมัครงานภาษาไทยหรืออังกฤษ เทียบคำสำคัญกับประกาศงาน แล้วดาวน์โหลดเป็น PDF หรือ Word",
+    en: "Build a resume and cover letter in Thai or English, check keywords against a job post, and download as PDF or Word." },
+  { zone: "B", repo: "PDF-studio", name: "Thai PDF Studio", server: true,
+    th: "แก้ข้อความภาษาไทยใน PDF โดยสระและวรรณยุกต์ไม่ลอย รวมไฟล์และแยกไฟล์ได้",
+    en: "Edit Thai text in PDFs without floating vowels or tone marks, and merge or split files.",
+    noteTh: "ต้องติดตั้งบนเครื่องหรือเซิร์ฟเวอร์ก่อนใช้ ดูวิธีในหน้าโค้ด",
+    noteEn: "Runs on your own computer or a server. See the code page for setup." },
+
+  { zone: "C", repo: "smartslip-expense-tracker", name: "SmartSlip",
+    th: "บันทึกรายรับรายจ่าย สแกนยอดจากใบเสร็จ ตั้งงบรายหมวด และส่งข้อมูลไปเก็บใน Google Sheets",
+    en: "Track income and spending, read totals from receipt photos, set budgets by category and sync to Google Sheets." },
+  { zone: "C", repo: "income-expense-seminar", name: "บันทึกรายรับ–รายจ่ายสำหรับกิจกรรม", nameEn: "Event income & expense log",
+    th: "ให้ผู้เข้าร่วมกิจกรรมบันทึกรายรับรายจ่ายจากมือถือ และดูหน้าสรุปรวมของทุกคน",
+    en: "Lets event participants log income and spending from their phones, with a combined summary page." },
+  { zone: "C", repo: "globalquant_terminal_v2", name: "GlobalQuant Terminal",
+    th: "ดูหุ้นทั่วโลกในหน้าเดียว: กราฟและสัญญาณเทคนิค ทดสอบกลยุทธ์ย้อนหลัง ข่าว และบันทึกพอร์ต",
+    en: "Look up stocks worldwide on one page: charts and technical signals, strategy backtests, news and a portfolio log." },
+
+  { zone: "D", repo: "excel-office-course", name: "Excel Office & Factory Pro",
+    th: "บทเรียน Excel 20 บทสำหรับงานออฟฟิศและโรงงาน มีช่องให้ลองพิมพ์สูตรและตรวจคำตอบ",
+    en: "20 Excel lessons for office and factory work, with a practice sheet that checks your formulas." },
+  { zone: "D", repo: "english-for-beginners", name: "English for Beginners",
+    th: "บทเรียนภาษาอังกฤษ 80 บทตั้งแต่ตัวอักษรถึงการนำเสนองาน พร้อมคำศัพท์ แบบทดสอบ และบทสนทนา",
+    en: "80 English lessons from the alphabet to giving presentations, with vocabulary, tests and conversation practice." },
+  { zone: "D", repo: "scientific-calc", name: "OmniSci",
+    th: "เครื่องคิดเลขวิทยาศาสตร์ที่พล็อตกราฟฟังก์ชันได้ และเก็บประวัติการคำนวณ",
+    en: "A scientific calculator that plots function graphs and keeps your calculation history." },
+];
+
+const TEXT = {
+  th: {
+    title: "เครื่องมือที่ทำไว้ใช้ในงานคลังสินค้าและงานออฟฟิศ",
+    lead: "ทุกตัวเปิดในเบราว์เซอร์ได้ทันที ไม่ต้องติดตั้ง และข้อมูลที่กรอกจะเก็บไว้ในเครื่องของคุณ เลือกโซนด้านล่างเพื่อดูเฉพาะหมวดที่ต้องการ",
+    search: "ค้นหาเครื่องมือ เช่น บาร์โค้ด, Excel",
+    showAll: "แสดงทุกโซน",
+    open: "เปิดใช้งาน", code: "ดูโค้ด",
+    count: n => `${n} เครื่องมือ`,
+    empty: q => `ไม่พบเครื่องมือที่ตรงกับ "${q}" ลองใช้คำอื่น หรือกดแสดงทุกโซน`,
+    footer: "อัปเดตล่าสุด ธันวาคม 2026 โค้ดทั้งหมดอยู่ที่",
+    docTitle: "noname087 — เครื่องมือสำหรับงานคลังสินค้าและงานออฟฟิศ",
+  },
+  en: {
+    title: "Tools I built for warehouse and office work",
+    lead: "Each one opens in your browser with nothing to install, and what you enter stays on your device. Pick a zone below to see one category.",
+    search: "Search tools, e.g. barcode, Excel",
+    showAll: "Show all zones",
+    open: "Open tool", code: "View code",
+    count: n => `${n} ${n === 1 ? "tool" : "tools"}`,
+    empty: q => `No tools match "${q}". Try another word or show all zones.`,
+    footer: "Last updated December 2026. All code is at",
+    docTitle: "noname087 — Tools for warehouse and office work",
+  },
+};
+
+let lang = "th";
+let activeZone = null;
+try { const s = localStorage.getItem("hub-lang"); if (s === "en" || s === "th") lang = s; } catch (e) {}
+
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function render() {
+  const t = TEXT[lang];
+  document.documentElement.lang = lang;
+  document.title = t.docTitle;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const v = t[el.dataset.i18n]; if (typeof v === "string") el.textContent = v;
+  });
+  $("#search").placeholder = t.search;
+  $("#search").setAttribute("aria-label", t.search);
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+
+  $("#plan").innerHTML = ZONES.map(z => {
+    const n = TOOLS.filter(x => x.zone === z.id).length;
+    return `<button type="button" class="zone" data-zone="${z.id}" aria-pressed="${activeZone === z.id}">
+      <span class="zone-letter" aria-hidden="true">${z.id}</span>
+      <span><span class="zone-name">${esc(z[lang])}</span><br><span class="zone-count">${t.count(n)}</span></span>
+    </button>`;
+  }).join("");
+
+  $("#shelves").innerHTML = ZONES.map(z => {
+    const tools = TOOLS.filter(x => x.zone === z.id);
+    const rows = tools.map((x, i) => {
+      const loc = `${z.id}-${String(i + 1).padStart(2, "0")}`;
+      const name = lang === "en" && x.nameEn ? x.nameEn : x.name;
+      const note = x.server ? `<span class="note">${esc(lang === "en" ? x.noteEn : x.noteTh)}</span>` : "";
+      const open = x.server ? "" : `<a class="btn open" href="${PAGES}${x.repo}/">${t.open}</a>`;
+      const hay = [x.name, x.nameEn || "", x.th, x.en, z.th, z.en, x.repo].join(" ").toLowerCase();
+      return `<li class="tool" data-hay="${esc(hay)}">
+        <span class="loc" aria-label="${loc}">${loc}</span>
+        <div><h3>${esc(name)}</h3><p>${esc(x[lang])}${note}</p></div>
+        <div class="links">${open}<a class="btn code" href="${GH}${x.repo}">${t.code}</a></div>
+      </li>`;
+    }).join("");
+    return `<section class="shelf" data-zone="${z.id}" aria-labelledby="z-${z.id}">
+      <h2 id="z-${z.id}"><span class="letter">${z.id}</span>${esc(z[lang])} <span class="sub">${esc(lang === "en" ? z.subEn : z.subTh)}</span></h2>
+      <ul class="rows">${rows}</ul>
+    </section>`;
+  }).join("");
+
+  applyFilter();
+}
+
+function applyFilter() {
+  const q = $("#search").value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll(".shelf").forEach(sh => {
+    const zoneOk = !activeZone || sh.dataset.zone === activeZone;
+    let any = false;
+    sh.querySelectorAll(".tool").forEach(row => {
+      const ok = zoneOk && (!q || row.dataset.hay.includes(q));
+      row.hidden = !ok; if (ok) { any = true; shown++; }
+    });
+    sh.hidden = !any;
+  });
+  document.querySelectorAll(".zone").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.zone === activeZone)));
+  $("#showall").hidden = !activeZone && !q;
+  const empty = $("#empty");
+  empty.hidden = shown > 0;
+  if (!shown) empty.textContent = TEXT[lang].empty(q);
+}
+
+$("#plan").addEventListener("click", e => {
+  const b = e.target.closest(".zone"); if (!b) return;
+  activeZone = activeZone === b.dataset.zone ? null : b.dataset.zone;
+  applyFilter();
+});
+$("#search").addEventListener("input", applyFilter);
+$("#showall").addEventListener("click", () => { activeZone = null; $("#search").value = ""; applyFilter(); });
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.lang;
+  try { localStorage.setItem("hub-lang", lang); } catch (e) {}
+  render();
+}));
+
+render();
+</script>
+</body>
+</html>
