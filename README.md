@@ -6,7 +6,7 @@
 
 | โซน | เครื่องมือ |
 |---|---|
-| A คลังสินค้าและขนส่ง | CFT Calculator, Modul Code Studio, QR Label Maker, NAPS Supplier Guide |
+| A คลังสินค้าและขนส่ง | CFT Calculator, Modul Code Studio, NAPS Supplier Guide |
 | B เอกสาร | Invoice Generator A4, Resume Desk, Thai PDF Studio |
 | C การเงิน | SmartSlip, บันทึกรายรับ–รายจ่ายสำหรับกิจกรรม, GlobalQuant Terminal |
 | D เรียนรู้ | Excel Office & Factory Pro, English for Beginners, OmniSci |
